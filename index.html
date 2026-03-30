@@ -11,6 +11,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Funnel+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
+  <!-- CodeMirror 5 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 
@@ -122,17 +134,45 @@
       flex: 1;
       display: flex;
       min-height: 0;
+      overflow: hidden;
     }
 
     /* ─── Left Panel — Editor ──────────────────────────── */
     #left-panel {
-      flex: 1;
-      min-width: 0;
+      flex: 0 0 50%;
+      min-width: 220px;
+      max-width: calc(100% - 224px);
       display: flex;
       flex-direction: column;
       background: var(--white);
-      border-right: 1px solid var(--dark);
+      overflow: hidden;
     }
+
+    /* ─── Resizer ───────────────────────────────────────── */
+    #resizer {
+      flex-shrink: 0;
+      width: 5px;
+      background: var(--border);
+      cursor: col-resize;
+      position: relative;
+      z-index: 5;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #resizer::after {
+      content: '';
+      width: 1px;
+      height: 40px;
+      background: var(--border-lt);
+      border-radius: 1px;
+      transition: background 0.15s;
+    }
+    #resizer:hover { background: var(--dark); }
+    #resizer:hover::after,
+    #resizer.dragging::after { background: var(--code-amber); }
+    #resizer.dragging { background: var(--dark); }
 
     /* Editor Toolbar */
     #editor-toolbar {
@@ -209,60 +249,63 @@
       flex: 1;
       min-height: 0;
       background: var(--editor-bg);
-      display: flex;
       overflow: hidden;
       position: relative;
     }
-
-    #line-numbers {
-      width: 52px;
-      flex-shrink: 0;
-      background: var(--lnum-bg);
-      padding: 20px 0 20px 16px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-      font-family: var(--font-sans);
-      font-size: 12px;
-      line-height: 1.6;
-      color: var(--lnum-clr);
-      user-select: none;
-      text-align: right;
-      padding-right: 8px;
-    }
-
-    .lnum { line-height: 1.6; }
 
     .code-pane {
       display: none;
-      flex: 1;
-      min-width: 0;
-      position: relative;
+      height: 100%;
     }
-    .code-pane.active { display: flex; }
+    .code-pane.active { display: block; }
 
-    .code-textarea {
-      flex: 1;
-      background: transparent;
-      color: var(--code-white);
+    /* ── CodeMirror Custom Theme "reactor" ── */
+    .cm-s-reactor.CodeMirror {
+      background: #111111;
+      color: #D4D0CA;
+      font-family: 'Fira Code', 'JetBrains Mono', 'Courier New', monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      height: 100%;
       border: none;
-      outline: none;
-      resize: none;
-      font-family: 'Courier New', 'Fira Code', monospace;
-      font-size: 12px;
-      line-height: 1.6;
-      padding: 20px 20px 20px 16px;
-      tab-size: 2;
-      caret-color: var(--code-amber);
-      width: 100%;
-      overflow-y: auto;
-      scrollbar-width: thin;
-      scrollbar-color: #333 transparent;
     }
-    .code-textarea::-webkit-scrollbar { width: 6px; }
-    .code-textarea::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
-    .code-textarea::selection { background: rgba(232, 184, 109, 0.25); }
+    .cm-s-reactor .CodeMirror-gutters {
+      background: #1A1A1A;
+      border-right: none;
+      min-width: 48px;
+    }
+    .cm-s-reactor .CodeMirror-linenumber {
+      color: #444;
+      padding: 0 10px 0 6px;
+      font-size: 11.5px;
+      font-family: var(--font-sans);
+    }
+    .cm-s-reactor .CodeMirror-cursor { border-left: 2px solid #E8B86D; }
+    .cm-s-reactor .CodeMirror-selected { background: rgba(232,184,109,0.18); }
+    .cm-s-reactor.CodeMirror-focused .CodeMirror-selected { background: rgba(232,184,109,0.25); }
+    .cm-s-reactor .CodeMirror-activeline-background { background: rgba(255,255,255,0.03); }
+    .cm-s-reactor .CodeMirror-matchingbracket { color: #E8B86D !important; outline: 1px solid #E8B86D; }
+    /* HTML */
+    .cm-s-reactor .cm-tag        { color: #E8B86D; }
+    .cm-s-reactor .cm-bracket    { color: #E8B86D; }
+    .cm-s-reactor .cm-attribute  { color: #A8CC8C; }
+    .cm-s-reactor .cm-string     { color: #A8CC8C; }
+    .cm-s-reactor .cm-string-2   { color: #A8CC8C; }
+    .cm-s-reactor .cm-comment    { color: #555; font-style: italic; }
+    .cm-s-reactor .cm-meta       { color: #888; }
+    .cm-s-reactor .cm-atom       { color: #9ECBFF; }
+    .cm-s-reactor .cm-number     { color: #9ECBFF; }
+    /* CSS */
+    .cm-s-reactor .cm-property   { color: #A8CC8C; }
+    .cm-s-reactor .cm-keyword    { color: #E8B86D; }
+    .cm-s-reactor .cm-builtin    { color: #E8B86D; }
+    .cm-s-reactor .cm-qualifier  { color: #9ECBFF; }
+    .cm-s-reactor .cm-variable   { color: #D4D0CA; }
+    .cm-s-reactor .cm-variable-2 { color: #9ECBFF; }
+    /* JS */
+    .cm-s-reactor .cm-def        { color: #A8CC8C; }
+    .cm-s-reactor .cm-operator   { color: #888; }
+    .cm-s-reactor .cm-punctuation{ color: #888; }
 
     /* Status Bar */
     #status-bar {
@@ -320,10 +363,11 @@
     /* ─── Right Panel — Preview ────────────────────────── */
     #right-panel {
       flex: 1;
-      min-width: 0;
+      min-width: 220px;
       display: flex;
       flex-direction: column;
       background: var(--bg);
+      overflow: hidden;
     }
 
     /* Preview Toolbar */
@@ -513,7 +557,9 @@
       width: 100%;
       border: none;
       background: var(--white);
+      pointer-events: auto;
     }
+    #preview-iframe.no-pointer { pointer-events: none; }
 
     /* Preview Area — PDF Settings */
     #preview-area {
@@ -792,28 +838,11 @@
         </button>
       </div>
 
-      <!-- Code Editor -->
+      <!-- Code Editor (CodeMirror) -->
       <div id="code-editor">
-        <div id="line-numbers"></div>
-
-        <div class="code-pane active" id="pane-html">
-          <textarea class="code-textarea" id="editor-html"
-                    spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-                    oninput="onEditorInput()" onkeydown="handleTab(event)"
-                    onscroll="syncScroll(this)" onclick="updateCursor(this)" onkeyup="updateCursor(this)"></textarea>
-        </div>
-        <div class="code-pane" id="pane-css">
-          <textarea class="code-textarea" id="editor-css"
-                    spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-                    oninput="onEditorInput()" onkeydown="handleTab(event)"
-                    onclick="updateCursor(this)" onkeyup="updateCursor(this)"></textarea>
-        </div>
-        <div class="code-pane" id="pane-js">
-          <textarea class="code-textarea" id="editor-js"
-                    spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-                    oninput="onEditorInput()" onkeydown="handleTab(event)"
-                    onclick="updateCursor(this)" onkeyup="updateCursor(this)"></textarea>
-        </div>
+        <div class="code-pane active" id="pane-html"></div>
+        <div class="code-pane" id="pane-css"></div>
+        <div class="code-pane" id="pane-js"></div>
       </div>
 
       <!-- Status Bar -->
@@ -828,6 +857,9 @@
       </div>
 
     </div><!-- /left-panel -->
+
+    <!-- ─── Resizer ──────────────────────────────────────── -->
+    <div id="resizer" title="ドラッグしてパネルサイズを調整"></div>
 
     <!-- ─── Right Panel — Preview ───────────────────────── -->
     <div id="right-panel">
@@ -889,7 +921,7 @@
             </div>
           </div>
           <!-- Live Preview iframe -->
-          <iframe id="preview-iframe" title="Live Preview" sandbox="allow-scripts"></iframe>
+          <iframe id="preview-iframe" title="Live Preview"></iframe>
         </div>
       </div>
 
@@ -952,397 +984,12 @@
       CLOSE
     </button>
   </div>
-  <iframe id="fullscreen-iframe" title="Fullscreen Preview" sandbox="allow-scripts"></iframe>
+  <iframe id="fullscreen-iframe" title="Fullscreen Preview"></iframe>
 </div>
 
 <!-- Toast Notification -->
 <div id="toast"></div>
 
-<script>
-  /* ─── Initial Content ─────────────────────────────── */
-  const INIT_HTML = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Landing Page</title>
-  <style>
-    body {
-      font-family: "Playfair Display", serif;
-      background: #F4F2EF;
-      margin: 0; padding: 0;
-    }
-    .hero {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      height: 100vh;
-      gap: 32px;
-      text-align: center;
-      padding: 0 24px;
-    }
-    h1 {
-      font-size: 4rem;
-      color: #1A1A1A;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-      margin: 0;
-    }
-    p {
-      color: #4A4A4A;
-      font-family: sans-serif;
-      font-size: 1.1rem;
-      max-width: 480px;
-      line-height: 1.7;
-    }
-    .cta-btn {
-      background: #1A1A1A;
-      color: #F4F2EF;
-      padding: 14px 36px;
-      border: none;
-      font-size: 0.75rem;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      cursor: pointer;
-      font-family: sans-serif;
-      transition: background 0.2s;
-    }
-    .cta-btn:hover { background: #333; }
-  </style>
-</head>
-<body>
-  <section class="hero">
-    <h1>Hello,<br>World.</h1>
-    <p>Edit the code on the left to see your changes reflected here in real-time.</p>
-    <button class="cta-btn">Get Started</button>
-  </section>
-</body>
-</html>`;
-
-  const INIT_CSS = `/* Add your global CSS here.
-   It will be injected into the preview automatically. */
-
-body {
-  font-family: "Playfair Display", serif;
-  background: #F4F2EF;
-  margin: 0;
-  padding: 0;
-}`;
-
-  const INIT_JS = `// Add your JavaScript here.
-// It will be injected into the preview automatically.
-
-console.log("HTML Reactor — ready!");`;
-
-  /* ─── State ──────────────────────────────────────── */
-  let currentTab = 'html';
-  let pdfOrientation = 'portrait';
-  let pdfSize = 'A4';
-  let updateTimer = null;
-  let pdfPanelOpen = true;
-
-  /* ─── DOM refs ───────────────────────────────────── */
-  const editors = {
-    html: document.getElementById('editor-html'),
-    css:  document.getElementById('editor-css'),
-    js:   document.getElementById('editor-js'),
-  };
-
-  const panes = {
-    html: document.getElementById('pane-html'),
-    css:  document.getElementById('pane-css'),
-    js:   document.getElementById('pane-js'),
-  };
-
-  const tabBtns = {
-    html: document.getElementById('tab-html'),
-    css:  document.getElementById('tab-css'),
-    js:   document.getElementById('pane-js'),
-  };
-
-  const iframe      = document.getElementById('preview-iframe');
-  const lineNums    = document.getElementById('line-numbers');
-  const cursorPos   = document.getElementById('cursor-pos');
-  const langLabel   = document.getElementById('lang-label');
-  const statusDot   = document.getElementById('status-dot');
-  const statusText  = document.getElementById('status-text');
-  const toast       = document.getElementById('toast');
-  const pdfBody     = document.getElementById('pdf-body');
-  const collapseIcon = document.getElementById('collapse-icon');
-
-  /* ─── Init ───────────────────────────────────────── */
-  function init() {
-    editors.html.value = INIT_HTML;
-    editors.css.value  = INIT_CSS;
-    editors.js.value   = INIT_JS;
-    updateLineNumbers();
-    updatePreview();
-    lucide.createIcons();
-  }
-
-  /* ─── Tab switching ──────────────────────────────── */
-  function switchTab(lang) {
-    currentTab = lang;
-    Object.keys(panes).forEach(k => {
-      panes[k].classList.toggle('active', k === lang);
-    });
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.lang === lang);
-    });
-    langLabel.textContent = lang.toUpperCase();
-    updateLineNumbers();
-    updateCursor(editors[lang]);
-    editors[lang].focus();
-  }
-
-  /* ─── Line numbers ───────────────────────────────── */
-  function updateLineNumbers() {
-    const ta = editors[currentTab];
-    const lines = ta.value.split('\n').length;
-    let html = '';
-    for (let i = 1; i <= Math.max(lines, 1); i++) {
-      html += `<div class="lnum">${i}</div>`;
-    }
-    lineNums.innerHTML = html;
-    // sync scroll
-    lineNums.scrollTop = ta.scrollTop;
-  }
-
-  function syncScroll(ta) {
-    lineNums.scrollTop = ta.scrollTop;
-  }
-
-  /* ─── Cursor position ────────────────────────────── */
-  function updateCursor(ta) {
-    const val = ta.value;
-    const pos = ta.selectionStart;
-    const lines = val.substring(0, pos).split('\n');
-    const line = lines.length;
-    const col  = lines[lines.length - 1].length + 1;
-    cursorPos.textContent = `Ln ${line}, Col ${col}`;
-  }
-
-  /* ─── Editor input ───────────────────────────────── */
-  function onEditorInput() {
-    updateLineNumbers();
-    updateCursor(editors[currentTab]);
-
-    // Show "updating" state
-    statusDot.classList.add('updating');
-    statusText.textContent = 'UPDATING';
-
-    clearTimeout(updateTimer);
-    updateTimer = setTimeout(() => {
-      updatePreview();
-      statusDot.classList.remove('updating');
-      statusText.textContent = 'READY';
-    }, 400);
-  }
-
-  /* ─── Tab key support ────────────────────────────── */
-  function handleTab(e) {
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const ta = e.target;
-      const start = ta.selectionStart;
-      const end   = ta.selectionEnd;
-      ta.value = ta.value.substring(0, start) + '  ' + ta.value.substring(end);
-      ta.selectionStart = ta.selectionEnd = start + 2;
-      onEditorInput();
-    }
-  }
-
-  /* ─── Live Preview ───────────────────────────────── */
-  function buildPreviewDoc() {
-    const html = editors.html.value;
-    const css  = editors.css.value;
-    const js   = editors.js.value;
-
-    // If HTML tab has full doc, inject CSS/JS into it
-    if (html.includes('</head>')) {
-      return html
-        .replace('</head>', `<style>${css}</style></head>`)
-        .replace('</body>', `<script>${js}<\/script></body>`);
-    }
-    // Otherwise wrap everything
-    return `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<style>${css}</style>
-</head>
-<body>
-${html}
-<script>${js}<\/script>
-</body>
-</html>`;
-  }
-
-  function updatePreview() {
-    const doc = buildPreviewDoc();
-    try {
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-      iframeDoc.open();
-      iframeDoc.write(doc);
-      iframeDoc.close();
-    } catch(e) {
-      iframe.srcdoc = doc;
-    }
-  }
-
-  function refreshPreview() {
-    updatePreview();
-    showToast('プレビューを更新しました');
-  }
-
-  function openExternal() {
-    const blob = new Blob([buildPreviewDoc()], { type: 'text/html' });
-    const url  = URL.createObjectURL(blob);
-    window.open(url, '_blank');
-    showToast('新しいタブで開きました');
-  }
-
-  /* ─── Copy code ──────────────────────────────────── */
-  function copyCode() {
-    const text = editors[currentTab].value;
-    navigator.clipboard.writeText(text).then(() => {
-      showToast(`${currentTab.toUpperCase()} をコピーしました`);
-    });
-  }
-
-  /* ─── Export: Save Image ─────────────────────────── */
-  async function saveImage() {
-    showToast('画像を生成中...');
-    try {
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-      const canvas = await html2canvas(iframeDoc.body, {
-        useCORS: true,
-        allowTaint: true,
-        scale: 2,
-        backgroundColor: '#FFFFFF'
-      });
-      const link = document.createElement('a');
-      link.download = 'preview.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      showToast('画像を保存しました');
-    } catch(e) {
-      showToast('画像の保存に失敗しました');
-    }
-  }
-
-  /* ─── Export: Copy Image ─────────────────────────── */
-  async function copyImage() {
-    showToast('画像を生成中...');
-    try {
-      const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-      const canvas = await html2canvas(iframeDoc.body, {
-        useCORS: true, scale: 2, backgroundColor: '#FFFFFF'
-      });
-      canvas.toBlob(async (blob) => {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': blob })
-        ]);
-        showToast('画像をクリップボードにコピーしました');
-      });
-    } catch(e) {
-      showToast('コピーに失敗しました');
-    }
-  }
-
-  /* ─── Export: PDF ────────────────────────────────── */
-  function savePDF() {
-    const doc = buildPreviewDoc();
-    const printWindow = window.open('', '_blank');
-    const cssRule = pdfOrientation === 'portrait'
-      ? '@page { size: ' + pdfSize + ' portrait; margin: 1cm; }'
-      : '@page { size: ' + pdfSize + ' landscape; margin: 1cm; }';
-    printWindow.document.write(`
-      <html><head>
-        <style>${cssRule} body { margin: 0; }</style>
-      </head><body>
-        <iframe src="about:blank" id="pf" style="width:100%;height:100vh;border:none;"></iframe>
-        <script>
-          const f = document.getElementById('pf');
-          const d = f.contentDocument;
-          d.open();
-          d.write(${JSON.stringify(doc)});
-          d.close();
-          f.onload = () => { window.print(); window.close(); };
-        <\/script>
-      </body></html>
-    `);
-    printWindow.document.close();
-    showToast('PDF出力ダイアログを開きました');
-  }
-
-  /* ─── Fullscreen ─────────────────────────────────── */
-  function openFullscreen() {
-    const fsOverlay = document.getElementById('fullscreen-overlay');
-    const fsIframe  = document.getElementById('fullscreen-iframe');
-    fsOverlay.classList.add('open');
-    const doc = buildPreviewDoc();
-    const fsDoc = fsIframe.contentDocument || fsIframe.contentWindow.document;
-    fsDoc.open();
-    fsDoc.write(doc);
-    fsDoc.close();
-    lucide.createIcons();
-  }
-
-  function closeFullscreen() {
-    document.getElementById('fullscreen-overlay').classList.remove('open');
-  }
-
-  /* ─── PDF Panel Toggle ───────────────────────────── */
-  function togglePdfPanel() {
-    pdfPanelOpen = !pdfPanelOpen;
-    pdfBody.style.display = pdfPanelOpen ? '' : 'none';
-    collapseIcon.classList.toggle('collapsed', !pdfPanelOpen);
-    const previewArea = document.getElementById('preview-area');
-    previewArea.style.height = pdfPanelOpen ? '282px' : '36px';
-  }
-
-  /* ─── Orientation / Size ─────────────────────────── */
-  function selectOrientation(orient) {
-    pdfOrientation = orient;
-    document.getElementById('card-portrait').classList.toggle('selected', orient === 'portrait');
-    document.getElementById('card-landscape').classList.toggle('selected', orient === 'landscape');
-  }
-
-  function selectSize(btn) {
-    pdfSize = btn.dataset.size;
-    document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-  }
-
-  /* ─── Toast ──────────────────────────────────────── */
-  let toastTimer;
-  function showToast(msg) {
-    toast.textContent = msg;
-    toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
-  }
-
-  /* ─── Keyboard shortcuts ─────────────────────────── */
-  document.addEventListener('keydown', (e) => {
-    // Ctrl+S → refresh
-    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-      e.preventDefault();
-      refreshPreview();
-    }
-    // Escape → close fullscreen
-    if (e.key === 'Escape') {
-      closeFullscreen();
-    }
-    // Ctrl+1/2/3 → switch tabs
-    if ((e.ctrlKey || e.metaKey) && e.key === '1') { e.preventDefault(); switchTab('html'); }
-    if ((e.ctrlKey || e.metaKey) && e.key === '2') { e.preventDefault(); switchTab('css');  }
-    if ((e.ctrlKey || e.metaKey) && e.key === '3') { e.preventDefault(); switchTab('js');   }
-  });
-
-  /* ─── Start ──────────────────────────────────────── */
-  init();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

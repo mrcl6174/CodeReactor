@@ -237,17 +237,46 @@ async function copyImage() {
 /* ── Save PDF ── */
 function savePDF() {
   const doc = buildPreviewDoc();
-  const pageCSS = '@page{size:' + pdfSize + ' ' + pdfOrientation + ';margin:1cm}body{margin:0}';
-  const win = window.open('', '_blank', 'width=800,height=600');
-  if (!win) { showToast('ポップアップがブロックされました'); return; }
-  win.document.open();
-  win.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>' + pageCSS +
-    '</style></head><body><iframe id="pf" style="border:none;width:100%;height:100vh"></iframe>' +
-    '<script>var f=document.getElementById("pf"),d=f.contentDocument||f.contentWindow.document;' +
-    'd.open();d.write(' + JSON.stringify(doc) + ');d.close();' +
-    'setTimeout(function(){window.print();setTimeout(function(){window.close();},500);},600);<\/script></body></html>');
-  win.document.close();
-  showToast('PDF印刷ダイアログを開きました');
+
+  // @page ルールを埋め込む
+  const pageRule = '@page { size: ' + pdfSize + ' ' + pdfOrientation + '; margin: 1cm; }';
+  const printRule = '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+  const styleTag = '<style>' + pageRule + printRule + '</style>';
+
+  // </head> があればそこに挿入、なければ先頭に追加
+  const docWithCSS = doc.includes('</head>')
+    ? doc.replace('</head>', styleTag + '</head>')
+    : styleTag + doc;
+
+  // Blob URL 方式（ポップアップブロッカーの影響を受けない）
+  const blob = new Blob([docWithCSS], { type: 'text/html; charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const win  = window.open(url, '_blank');
+
+  if (!win) {
+    // フォールバック：hidden iframe で印刷
+    const fi = document.createElement('iframe');
+    fi.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;';
+    document.body.appendChild(fi);
+    const d = fi.contentDocument || fi.contentWindow.document;
+    d.open(); d.write(docWithCSS); d.close();
+    setTimeout(() => {
+      fi.contentWindow.focus();
+      fi.contentWindow.print();
+      setTimeout(() => { document.body.removeChild(fi); URL.revokeObjectURL(url); }, 1500);
+    }, 400);
+    showToast('PDF印刷ダイアログを開きました');
+    return;
+  }
+
+  win.addEventListener('load', () => {
+    setTimeout(() => {
+      win.print();
+      URL.revokeObjectURL(url);
+    }, 300);
+  });
+
+  showToast('PDF印刷ダイアログを開きました（サイズ: ' + pdfSize + ' / ' + (pdfOrientation === 'portrait' ? '縦' : '横') + '）');
 }
 
 /* ── Fullscreen ── */
